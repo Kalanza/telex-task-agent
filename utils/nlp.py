@@ -31,6 +31,32 @@ def extract_task_and_time(text: str) -> Dict[str, Any]:
         matched_texts = [m[0] for m in results if m and m[0]]
         time = results[0][1]
 
+        # Heuristic: ensure the matched text contains time-like tokens
+        # to avoid false positives (e.g. accidental month-like words).
+        time_keywords = [r"\d", 'am', 'pm', 'tomorrow', 'today', 'at', 'in', 'on',
+                         'next', 'monday', 'tuesday', 'wednesday', 'thursday',
+                         'friday', 'saturday', 'sunday', 'jan', 'feb', 'mar', 'apr',
+                         'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+
+        def looks_like_time(s: str) -> bool:
+            s_low = s.lower()
+            for kw in time_keywords:
+                if isinstance(kw, str) and kw in s_low:
+                    return True
+                else:
+                    # regex check for digits
+                    import re
+                    if re.search(kw, s_low):
+                        return True
+            return False
+
+        # Filter matched_texts to those that look like time expressions
+        filtered = [mt for mt in matched_texts if looks_like_time(mt)]
+        if not filtered:
+            # Treat as no time detected if matches don't contain time-like tokens
+            time = None
+            matched_texts = []
+
     cleaned = text
 
     # Remove the matched date phrases (safe, case-insensitive)

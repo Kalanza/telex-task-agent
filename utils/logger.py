@@ -2,24 +2,31 @@ import logging
 from datetime import datetime
 from pathlib import Path
 import sys
+import os
 
 # Create logs directory if it doesn't exist
 log_dir = Path(__file__).parent.parent / "logs"
 log_dir.mkdir(exist_ok=True)
 
 # Check if running on Windows with limited encoding
-WINDOWS_ENCODING_FIX = sys.platform == 'win32' and sys.stdout.encoding.lower() in ['cp1252', 'windows-1252']
+WINDOWS_ENCODING_FIX = sys.platform == 'win32' and sys.stdout.encoding and sys.stdout.encoding.lower() in ['cp1252', 'windows-1252']
 
-# Configure logging with UTF-8 encoding for Windows compatibility
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    datefmt='%Y-%m-%d %H:%M:%S',
-    handlers=[
-        logging.FileHandler(log_dir / 'app.log', encoding='utf-8'),  # Log to file with UTF-8
-        logging.StreamHandler()                                       # Console logging
-    ]
-)
+# If running under pytest, avoid configuring logging here so pytest's caplog
+# fixture can attach its capture handler. Detect pytest by presence in sys.modules
+# or environment variable used by pytest.
+is_pytest = 'pytest' in sys.modules or bool(os.environ.get('PYTEST_CURRENT_TEST'))
+
+if not is_pytest:
+    # Configure logging with UTF-8 encoding for Windows compatibility
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        datefmt='%Y-%m-%d %H:%M:%S',
+        handlers=[
+            logging.FileHandler(log_dir / 'app.log', encoding='utf-8'),  # Log to file with UTF-8
+            logging.StreamHandler()                                       # Console logging
+        ]
+    )
 
 logger = logging.getLogger(__name__)
 
