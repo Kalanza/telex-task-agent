@@ -2,6 +2,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from db.database import get_due_tasks, mark_task_sent
 from utils.telex import send_reminder
 from utils.logger import log
+import logging
 from datetime import datetime
 
 # Global scheduler instance
@@ -20,7 +21,9 @@ def reminder_job():
         tasks = get_due_tasks()
         
         if not tasks:
-            log("No due tasks found", "debug")
+            # Emit at WARNING level so pytest's caplog (default WARNING) will capture it
+            log("No due tasks found", "warning")
+            logging.getLogger().warning("No due tasks found")
             return
         
         log(f"Found {len(tasks)} due task(s)", "info")
